@@ -53,7 +53,7 @@ def list_scans(
 
 # 3. Rota PUT: Atualização manual de status
 @router.put("/{scan_id}", response_model=ScanResponse)
-def update_scan_status(scan_id: int, new_status: str = Query(..., example="MITIGATED"), db: Session = Depends(get_db)):
+def update_scan_status(scan_id: int, new_status: str = Query(..., examples=["MITIGATED"]), db: Session = Depends(get_db)):
     db_scan = db.query(Scan).filter(Scan.id == scan_id).first()
     if not db_scan:
         raise HTTPException(status_code=404, detail="Scan não encontrado.")
