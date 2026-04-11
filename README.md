@@ -1,11 +1,14 @@
 # VulnScan Orchestrator - API Principal (Gateway de Ameaças)
 
 ## Descrição do Projeto
-O **VulnScan** é um orquestrador focado em Cybersegurança. Esta aplicação atua como a API Principal do sistema, cumprindo estritamente os requisitos do **Cenário 2**. O Orquestrador recebe um ID de ativo, busca o sistema operacional deste ativo na API Secundária (Inventário) e, de forma autônoma, consulta o Governo Americano (NVD/NIST) para descobrir vulnerabilidades globais, consolidando um relatório de inteligência.
 
-## 🏗️ Arquitetura e Fluxograma (Cenário 2)
+Esta aplicação atua como o orquestrador central dentro da arquitetura do VulnScan Orchestrator. É uma API RESTful desenvolvida em FastAPI responsável por receber solicitações de varredura de vulnerabilidades, cruzando dados internos de infraestrutura com inteligência de ameaças globais, persistindo os relatórios em um banco SQLite.
 
-O diagrama abaixo ilustra o fluxo de orquestração de microsserviços e consumo de API externa.
+Este componente cumpre o papel de "API Principal" exigido no **Cenário 2** dos requisitos arquiteturais do projeto. Ele atua como um Gateway que se comunica com uma API Secundária (para descobrir o sistema operacional do ativo) e com um serviço externo (National Vulnerability Database - NVD/NIST) para buscar as falhas de segurança.
+
+## Arquitetura e Fluxograma (Cenário 2)
+
+O diagrama abaixo ilustra o fluxo de orquestração de microsserviços e consumo da API governamental externa:
 
 ```mermaid
 graph TD
@@ -24,21 +27,50 @@ graph TD
     B -->|6. Salva Relatório| E[(SQLite: orchestrator.db)]
 ```
 
-## Tecnologias e Inovação
-* **Stack:** Python 3.13, FastAPI, HTTPX (Requisições Assíncronas), SQLite e Pytest.
-* **Inovação Aplicada:** Fuga de cenários comuns (e-commerce/CEP) com foco em domínio de segurança, resiliência contra falhas de APIs externas (Mocking de Fallback) e filtros via Query Params (`GET /scans/?severity=CRITICAL`).
-* **Qualidade:** Código coberto por Suíte Híbrida de Testes (Unitários e Integração de Rede).
+## Tecnologias Utilizadas
 
-## Executando a Aplicação
+* Python 3.13
+* FastAPI
+* HTTPX (Requisições Assíncronas Externas)
+* SQLAlchemy (SQLite)
+* Pydantic V2
+* Docker Compose & Pytest
 
-A arquitetura completa é orquestrada via Docker Compose. As duas APIs precisam estar na mesma pasta "pai" no seu computador.
+## Instruções de Instalação e Execução
 
+A maneira homologada e recomendada de executar esta arquitetura completa é através de containers utilizando o Docker Compose.
+
+### Pré-requisitos
+
+* Docker Desktop ou Docker Engine instalado e em execução na máquina hospedeira.
+* Os repositórios da API Principal e da API Secundária devem estar clonados na mesma pasta "pai" (lado a lado).
+
+### Passo a Passo (Via Docker Compose)
+
+1. **Clone os repositórios e acesse o diretório principal:**
+   ```bash
+   git clone <URL_DO_REPOSITORIO_SECUNDARIO> vulnscan-api-secundaria
+   git clone <URL_DO_SEU_REPOSITORIO_PRINCIPAL> vulnscan-api-principal
+   cd vulnscan-api-principal
+   ```
+
+2. **Suba a infraestrutura completa:**
+   Na raiz do repositório da API Principal, execute o comando abaixo para realizar o build e iniciar as duas APIs na mesma rede virtual, rodando em segundo plano:
+   ```bash
+   docker-compose up --build -d
+   ```
+
+3. **Acesse as aplicações e a Documentação:**
+   * **Swagger UI (Orquestrador - API Principal):** [http://localhost:8001/docs](http://localhost:8001/docs)
+   * **Swagger UI (Inventário - API Secundária):** [http://localhost:8000/docs](http://localhost:8000/docs)
+
+### Testes Locais (Desenvolvimento)
+
+Para rodar a suíte híbrida de testes automatizados (Testes Unitários com Mocks e Testes de Integração de Rede) localmente em seu ambiente virtual:
 ```bash
-# Sobe a arquitetura (API Principal + API Secundária)
-docker-compose up --build -d
-
-# Executa os Testes Automatizados
+python -m venv venv
+.\venv\Scripts\activate
+pip install -r requirements.txt
 pytest -v test_main.py
 ```
-* **Swagger Principal:** `http://localhost:8001/docs`
-* **Swagger Inventário:** `http://localhost:8000/docs`
+*(Nota: Para que o teste de integração passe com sucesso, a infraestrutura via `docker-compose` deve estar em execução).*
