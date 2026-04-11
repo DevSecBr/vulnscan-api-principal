@@ -1,0 +1,30 @@
+version: "3.8"
+
+services:
+  # 1. Nossa API de Inventário (Construída a partir da pasta vizinha)
+  api-secundaria:
+    build: ../vulnscan-api-secundaria
+    container_name: api-inventario
+    ports:
+      - "8000:8000"
+    networks:
+      - vulnscan-net
+
+  # 2. Nossa API Orquestradora (Construída a partir desta pasta)
+  api-principal:
+    build: .
+    container_name: api-orquestrador
+    ports:
+      - "8001:8000" # Mapeia a porta 8001 do seu Windows para a 8000 do container
+    depends_on:
+      - api-secundaria
+    environment:
+      # Passa a URL interna da rede Docker para o nosso client httpx
+      - INVENTORY_API_URL=http://api-inventario:8000/assets
+    networks:
+      - vulnscan-net
+
+# Cria uma rede bridge isolada para comunicação segura entre os containers
+networks:
+  vulnscan-net:
+    driver: bridge
